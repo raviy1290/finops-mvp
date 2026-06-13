@@ -1,0 +1,27 @@
+# Pass 2: customer pricing / EDP → adjusted_cost
+# discount_pct: percentage discount applied to list_cost (0-100)
+version: "1"
+rules:
+  - id: edp-compute
+    conditions:
+      - field: usage_family
+        op: eq
+        value: Compute
+    result:
+      discount_pct: 12
+      pricing_description: "EDP Compute Discount"
+
+  - id: edp-storage
+    conditions:
+      - field: usage_family
+        op: eq
+        value: Storage
+    result:
+      discount_pct: 8
+      pricing_description: "EDP Storage Discount"
+
+  - id: default
+    conditions: []
+    result:
+      discount_pct: 0
+      pricing_description: "List Price"

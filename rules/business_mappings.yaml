@@ -1,0 +1,60 @@
+# Pass 3: business mappings → Team, Environment, CostType
+# tag_normalization: map raw tag key→value to canonical values
+# untagged_fallback: bucket name when no rule matches
+version: "1"
+untagged_fallback: _untagged
+
+tag_normalization:
+  team:
+    - raw: ["Team", "team", "TEAM"]
+      canonical: team
+  environment:
+    - raw: ["Env", "env", "Environment", "environment"]
+      canonical: environment
+
+rules:
+  - id: platform-team-prod
+    conditions:
+      - field: tag.team
+        op: eq
+        value: platform
+      - field: tag.environment
+        op: eq
+        value: prod
+    result:
+      team: platform
+      environment: prod
+      cost_type: shared
+
+  - id: backend-team-prod
+    conditions:
+      - field: tag.team
+        op: eq
+        value: backend
+      - field: tag.environment
+        op: eq
+        value: prod
+    result:
+      team: backend
+      environment: prod
+      cost_type: direct
+
+  - id: backend-team-staging
+    conditions:
+      - field: tag.team
+        op: eq
+        value: backend
+      - field: tag.environment
+        op: eq
+        value: staging
+    result:
+      team: backend
+      environment: staging
+      cost_type: direct
+
+  - id: default
+    conditions: []
+    result:
+      team: _untagged
+      environment: _untagged
+      cost_type: unallocated

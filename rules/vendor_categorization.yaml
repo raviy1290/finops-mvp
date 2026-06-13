@@ -1,0 +1,55 @@
+# Pass 1: vendor categorization → usage_family
+# Rule format: conditions (AND'd) + first-match-wins + default
+# Operators: eq, ne, contains, starts_with, and, or
+version: "1"
+rules:
+  - id: compute-ec2
+    conditions:
+      - field: product_code
+        op: eq
+        value: "AmazonEC2"
+      - field: usage_type
+        op: contains
+        value: "BoxUsage"
+    result:
+      usage_family: Compute
+
+  - id: compute-lambda
+    conditions:
+      - field: product_code
+        op: eq
+        value: "AWSLambda"
+    result:
+      usage_family: Compute
+
+  - id: storage-s3
+    conditions:
+      - field: product_code
+        op: eq
+        value: "AmazonS3"
+    result:
+      usage_family: Storage
+
+  - id: storage-ebs
+    conditions:
+      - field: product_code
+        op: eq
+        value: "AmazonEC2"
+      - field: usage_type
+        op: contains
+        value: "EBS"
+    result:
+      usage_family: Storage
+
+  - id: network-data-transfer
+    conditions:
+      - field: usage_type
+        op: contains
+        value: "DataTransfer"
+    result:
+      usage_family: Network
+
+  - id: default
+    conditions: []
+    result:
+      usage_family: Other

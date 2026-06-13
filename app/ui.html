@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>FinOps MVP</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: monospace; max-width: 860px; margin: 40px auto; padding: 0 24px; color: #222; }
+    h1 { font-size: 18px; margin-bottom: 4px; }
+    .subtitle { color: #666; font-size: 12px; margin-bottom: 32px; }
+    section { border: 1px solid #ddd; border-radius: 4px; padding: 16px 20px; margin-bottom: 20px; }
+    section h2 { font-size: 14px; margin: 0 0 12px; }
+    .ac { font-size: 11px; color: #888; font-weight: normal; margin-left: 6px; }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .field { display: flex; flex-direction: column; flex: 1; min-width: 140px; }
+    label { font-size: 11px; color: #555; margin-bottom: 3px; }
+    input, select { padding: 5px 7px; font-family: monospace; font-size: 13px; border: 1px solid #ccc; border-radius: 3px; }
+    .actions { display: flex; gap: 8px; margin-top: 4px; }
+    button { padding: 6px 14px; font-family: monospace; font-size: 13px; cursor: pointer; border: 1px solid #999; border-radius: 3px; background: #f8f8f8; }
+    button:hover { background: #eee; }
+    button.primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+    button.primary:hover { background: #333; }
+    pre { background: #f6f6f6; padding: 12px; font-size: 12px; overflow-x: auto; white-space: pre-wrap; border-radius: 3px; margin: 10px 0 0; min-height: 36px; }
+    .ok { color: #1a7a1a; }
+    .err { color: #c00; }
+    #health-bar { font-size: 12px; color: #555; margin-bottom: 24px; }
+    /* daily cost bar chart (date vs total cost) */
+    .chart-y { font-size: 11px; color: #666; margin-top: 12px; }
+    .chart { display: flex; align-items: flex-end; gap: 2px; height: 160px; border-bottom: 1px solid #ccc; border-left: 1px solid #ccc; padding: 0 3px; }
+    .chart .bar { flex: 1 1 0; background: #1a1a1a; min-height: 1px; }
+    .chart .bar:hover { background: #c00; }
+    .chart-meta { font-size: 11px; color: #666; display: flex; justify-content: space-between; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+<h1>FinOps MVP</h1>
+<p class="subtitle">Acceptance test UI — all inputs pre-filled with seed defaults</p>
+
+<div id="health-bar">
+  Health: <span id="health-status">checking...</span>
+  &nbsp;·&nbsp;
+  <a href="/docs" target="_blank">Swagger UI</a>
+</div>
+
+<!-- AC-1: Full Pipeline -->
+<section>
+  <h2>Run Full Pipeline <span class="ac">AC-1</span></h2>
+  <div class="row">
+    <div class="field"><label>org_id</label><input id="p-org" value="org-001"></div>
+    <div class="field"><label>env_id</label><input id="p-env" value="env-prod"></div>
+    <div class="field"><label>period_start</label><input id="p-start" value="2024-01-01"></div>
+    <div class="field"><label>period_end</label><input id="p-end" value="2024-01-31"></div>
+  </div>
+  <div class="actions">
+    <button class="primary" onclick="runPipeline()">POST /ingest</button>
+  </div>
+  <pre id="r-pipeline">—</pre>
+</section>
+
+<!-- AC-2 + AC-3: Cost Report -->
+<section>
+  <h2>Cost Report <span class="ac">AC-2 · AC-3</span></h2>
+  <div class="row">
+    <div class="field"><label>org_id</label><input id="c-org" value="org-001"></div>
+    <div class="field"><label>env_id</label><input id="c-env" value="env-prod"></div>
+    <div class="field"><label>period_start</label><input id="c-start" value="2024-01-01"></div>
+    <div class="field"><label>period_end</label><input id="c-end" value="2024-01-31"></div>
+    <div class="field">
+      <label>group_by</label>
+      <select id="c-group">
+        <option value="usage_family">usage_family</option>
+        <option value="team">team</option>
+        <option value="environment">environment</option>
+        <option value="cost_type">cost_type</option>
+      </select>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="primary" onclick="costReport()">GET /reports/cost</button>
+  </div>
+  <pre id="r-cost">—</pre>
+</section>
+
+<!-- Cost Report — Daily -->
+<section>
+  <h2>Cost Report — Daily <span class="ac">/reports/cost/daily</span></h2>
+  <div class="row">
+    <div class="field"><label>org_id</label><input id="cd-org" value="org-001"></div>
+    <div class="field"><label>env_id</label><input id="cd-env" value="env-prod"></div>
+    <div class="field"><label>period_start</label><input id="cd-start" value="2024-01-01"></div>
+    <div class="field"><label>period_end</label><input id="cd-end" value="2024-01-31"></div>
+    <div class="field">
+      <label>group_by</label>
+      <select id="cd-group">
+        <option value="usage_family">usage_family</option>
+        <option value="team">team</option>
+        <option value="environment">environment</option>
+        <option value="cost_type">cost_type</option>
+      </select>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="primary" onclick="costReportDaily()">GET /reports/cost/daily</button>
+  </div>
+  <div id="chart-cost-daily"></div>
+  <pre id="r-cost-daily">—</pre>
+</section>
+
+<!-- AC-4: Manual Triggers -->
+<section>
+  <h2>Manual Triggers <span class="ac">AC-4</span></h2>
+  <div class="row">
+    <div class="field"><label>org_id</label><input id="m-org" value="org-001"></div>
+    <div class="field"><label>env_id</label><input id="m-env" value="env-prod"></div>
+    <div class="field"><label>period (YYYY-MM)</label><input id="m-period" value="2024-01"></div>
+  </div>
+  <div class="actions">
+    <button onclick="manualStage('enrich')">POST /pipeline/enrich</button>
+    <button onclick="manualStage('load')">POST /pipeline/load</button>
+  </div>
+  <pre id="r-manual">—</pre>
+</section>
+
+<!-- AC-5: Recommendations -->
+<section>
+  <h2>Recommendations <span class="ac">AC-5</span></h2>
+  <div class="row">
+    <div class="field"><label>org_id</label><input id="rec-org" value="org-001"></div>
+    <div class="field"><label>env_id</label><input id="rec-env" value="env-prod"></div>
+  </div>
+  <div class="actions">
+    <button class="primary" onclick="recommendations()">GET /recommendations</button>
+  </div>
+  <pre id="r-rec">—</pre>
+</section>
+
+<!-- AC-6: Forecast -->
+<section>
+  <h2>Forecast <span class="ac">AC-6</span></h2>
+  <div class="row">
+    <div class="field"><label>org_id</label><input id="f-org" value="org-001"></div>
+    <div class="field"><label>env_id</label><input id="f-env" value="env-prod"></div>
+    <div class="field"><label>period_start</label><input id="f-start" value="2024-01-01"></div>
+    <div class="field"><label>period_end</label><input id="f-end" value="2024-01-31"></div>
+  </div>
+  <div class="actions">
+    <button class="primary" onclick="forecast()">GET /forecast</button>
+  </div>
+  <pre id="r-forecast">—</pre>
+</section>
+
+<script>
+  async function call(method, url, body, resultId, onData) {
+    const el = document.getElementById(resultId);
+    el.textContent = "loading…";
+    el.className = "";
+    try {
+      const opts = { method, headers: { "Content-Type": "application/json" } };
+      if (body) opts.body = JSON.stringify(body);
+      const t0 = Date.now();
+      const res = await fetch(url, opts);
+      const ms = Date.now() - t0;
+      const data = await res.json();
+      el.textContent = JSON.stringify(data, null, 2) + `\n\n— ${res.status} · ${ms}ms`;
+      el.className = res.ok ? "ok" : "err";
+      if (res.ok && onData) onData(data);
+    } catch (e) {
+      el.textContent = e.message;
+      el.className = "err";
+    }
+  }
+
+  function v(id) { return document.getElementById(id).value; }
+
+  function runPipeline() {
+    call("POST", "/ingest", {
+      org_id: v("p-org"), env_id: v("p-env"),
+      period_start: v("p-start"), period_end: v("p-end")
+    }, "r-pipeline");
+  }
+
+  function costReport() {
+    const q = new URLSearchParams({
+      org_id: v("c-org"), env_id: v("c-env"),
+      period_start: v("c-start"), period_end: v("c-end"),
+      group_by: v("c-group")
+    });
+    call("GET", `/reports/cost?${q}`, null, "r-cost");
+  }
+
+  function costReportDaily() {
+    document.getElementById("chart-cost-daily").innerHTML = "";  // clear stale chart
+    const q = new URLSearchParams({
+      org_id: v("cd-org"), env_id: v("cd-env"),
+      period_start: v("cd-start"), period_end: v("cd-end"),
+      group_by: v("cd-group")
+    });
+    call("GET", `/reports/cost/daily?${q}`, null, "r-cost-daily", renderDailyChart);
+  }
+
+  // Build a CSS bar chart of total cost per day (sums all groups within each date).
+  function renderDailyChart(data) {
+    const host = document.getElementById("chart-cost-daily");
+    const byDate = {};
+    for (const r of (data.rows || [])) byDate[r.date] = (byDate[r.date] || 0) + r.total_cost;
+    const dates = Object.keys(byDate).sort();
+    if (!dates.length) { host.innerHTML = ""; return; }
+    const vals = dates.map(d => byDate[d]);
+    const max = Math.max(...vals), min = Math.min(...vals);
+    const avg = vals.reduce((a, b) => a + b, 0) / vals.length;
+    const bars = dates.map(d => {
+      const c = byDate[d];
+      const h = max > 0 ? (c / max * 100) : 0;
+      return `<div class="bar" style="height:${h}%" title="${d}: $${c.toFixed(2)}"></div>`;
+    }).join("");
+    host.innerHTML =
+      `<div class="chart-y">total cost / day — max $${max.toFixed(2)}</div>` +
+      `<div class="chart">${bars}</div>` +
+      `<div class="chart-meta"><span>${dates[0]}</span>` +
+      `<span>min $${min.toFixed(2)} · avg $${avg.toFixed(2)} · max $${max.toFixed(2)}</span>` +
+      `<span>${dates[dates.length - 1]}</span></div>`;
+  }
+
+  function manualStage(stage) {
+    call("POST", `/pipeline/${stage}`, {
+      org_id: v("m-org"), env_id: v("m-env"), period: v("m-period")
+    }, "r-manual");
+  }
+
+  function recommendations() {
+    const q = new URLSearchParams({ org_id: v("rec-org"), env_id: v("rec-env") });
+    call("GET", `/recommendations?${q}`, null, "r-rec");
+  }
+
+  function forecast() {
+    const q = new URLSearchParams({
+      org_id: v("f-org"), env_id: v("f-env"),
+      period_start: v("f-start"), period_end: v("f-end")
+    });
+    call("GET", `/forecast?${q}`, null, "r-forecast");
+  }
+
+  // health check on load
+  fetch("/health").then(r => r.json()).then(d => {
+    const el = document.getElementById("health-status");
+    el.textContent = d.status;
+    el.style.color = d.status === "ok" ? "#1a7a1a" : "#c00";
+  }).catch(() => {
+    document.getElementById("health-status").textContent = "unreachable";
+  });
+</script>
+</body>
+</html>
